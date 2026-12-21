@@ -1,0 +1,19 @@
+{
+  "name": "laowu-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "橘猫老吴 3D：Three.js 前端 + Node.js/ws 联机服务，可单机回退",
+  "main": "server/server.js",
+  "engines": {
+    "node": ">=20 <25"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "node tools/build.js",
+    "verify": "node tools/verify.js",
+    "verify:deploy": "node tools/verify-deploy.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.0"
+  }
+}

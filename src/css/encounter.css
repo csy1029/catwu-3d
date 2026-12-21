@@ -1,0 +1,243 @@
+/* ============ 遭遇 / 狂点面板 ============ */
+.modal-panel {
+  position: absolute;
+  z-index: 14;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(92vw, 560px);
+  padding: 14px 16px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: rgba(255, 247, 233, .97);
+  box-shadow: 0 7px 0 rgba(58, 42, 36, .78), 0 18px 34px rgba(20, 10, 5, .25);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  line-height: 1.25;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffe9c7;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+#opponent-name, #duel-heading {
+  color: #4a3026;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.panel-sub {
+  margin-left: auto;
+  color: #836351;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.choice-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 58px;
+  padding: 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(58, 42, 36, .8);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .07s ease, box-shadow .07s ease, opacity .15s ease, filter .15s ease;
+}
+
+.choice-btn.attack { background: linear-gradient(180deg, #ffd0a8 0%, #ff9f7e 100%); }
+.choice-btn.block { background: linear-gradient(180deg, #c8eee2 0%, #8bd3c2 100%); }
+.choice-btn.escape { background: linear-gradient(180deg, #e5defa 0%, #b8aee2 100%); }
+
+.choice-btn:hover:not(:disabled) { filter: brightness(1.03); }
+.choice-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(58, 42, 36, .8); }
+.choice-btn:disabled { cursor: default; opacity: .45; }
+.choice-btn.selected { opacity: 1; box-shadow: 0 5px 0 rgba(58, 42, 36, .8), 0 0 0 4px var(--gold); }
+.choice-btn:focus-visible { outline: 3px solid #2f6fb2; outline-offset: 4px; }
+
+.play-dead-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f3e4ff 0%, #cbb8e8 100%);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(58, 42, 36, .72);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.play-dead-btn:hover:not(:disabled) { filter: brightness(1.03); }
+.play-dead-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(58, 42, 36, .8); }
+.play-dead-btn:disabled { cursor: default; opacity: .45; }
+
+.reveal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px dashed rgba(58, 42, 36, .24);
+  border-radius: 14px;
+  background: rgba(244, 229, 207, .65);
+  color: #5a4034;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.reveal b { color: #a64a16; font-weight: 900; }
+.reveal-vs { color: #947565; font-size: 10px; font-weight: 900; letter-spacing: .1em; }
+
+.outcome-text {
+  margin: 0;
+  color: #4b352b;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.type-hint {
+  margin: 0;
+  color: #6b4c3c;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.duel-panel { width: min(94vw, 600px); gap: 8px; }
+
+.pvp-prompt {
+  z-index: 16;
+  bottom: 50%;
+  width: min(88vw, 430px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  transform: translate(-50%, 50%);
+}
+
+.pvp-choice-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pvp-prompt .choice-btn {
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.pvp-panel {
+  gap: 6px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+
+.pvp-panel .mash-btn {
+  min-height: 64px;
+  font-size: 24px;
+}
+
+#pvp-result {
+  min-height: 1.3em;
+}
+
+.duel-row { display: flex; flex-direction: column; gap: 4px; }
+
+.duel-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #4d352b;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.duel-name-row strong { color: #7c4a2a; font-size: 12px; }
+
+.progress-track {
+  height: 16px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #ead8c2;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  transition: width .06s linear;
+}
+
+.progress-fill.player { background: linear-gradient(90deg, #ffb15e, #f08a3c); }
+.progress-fill.ai { background: linear-gradient(90deg, #8bd3c2, #3e9a8d); }
+
+.mash-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 74px;
+  margin-top: 3px;
+  padding: 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffd18f, #f08a3c);
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  box-shadow: 0 6px 0 rgba(58, 42, 36, .82);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .05s ease, box-shadow .05s ease, filter .15s ease;
+}
+
+.mash-btn:hover:not(:disabled) { filter: brightness(1.04); }
+.mash-btn:active:not(:disabled), .mash-btn.pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(58, 42, 36, .82); }
+.mash-btn:disabled { opacity: .55; cursor: default; box-shadow: 0 3px 0 rgba(58, 42, 36, .55); filter: grayscale(.25); }
+.mash-key { font-size: 12px; letter-spacing: 0; }

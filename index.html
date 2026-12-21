@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f5b57e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff3df'/%3E%3Cpath d='M16 24 13 8l16 8zM48 24l3-16-16 8z' fill='%23f2a346'/%3E%3Ccircle cx='32' cy='34' r='20' fill='%23f2a346'/%3E%3Ccircle cx='24' cy='31' r='3' fill='%233a2a24'/%3E%3Ccircle cx='40' cy='31' r='3' fill='%233a2a24'/%3E%3Cpath d='M29 38h6l-3 4z' fill='%23d77773'/%3E%3Cpath d='M32 42v4M32 46l-5 2M32 46l5 2' stroke='%233a2a24' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>橘猫老吴 · 3D 街区</title>
+  <link rel="stylesheet" href="src/css/base.css">
+  <link rel="stylesheet" href="src/css/hud.css">
+  <link rel="stylesheet" href="src/css/controls.css">
+  <link rel="stylesheet" href="src/css/encounter.css">
+  <link rel="stylesheet" href="src/css/overlays.css">
+  <link rel="stylesheet" href="src/css/responsive.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game" aria-label="橘猫老吴的 3D 街区游戏画面"></canvas>
+    <div id="season-fx" aria-hidden="true"></div>
+    <div id="fatal-error" class="fatal-error" hidden></div>
+    <div id="boot-loader" class="boot-loader" role="status" aria-live="polite">
+      <div class="boot-loader-card">
+        <strong class="boot-loader-title">橘猫老吴 · 3D 街区</strong>
+        <p id="boot-loader-text" class="boot-loader-text">正在准备街区资源…</p>
+        <div class="boot-loader-track"><div id="boot-loader-fill" class="boot-loader-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="hud" class="hud" hidden>
+      <div class="hud-group hud-left">
+        <div id="hp-pill" class="hud-pill hp-pill" role="status" aria-label="生命值 3 / 3">
+          <span class="hud-key">生命</span>
+          <span id="hearts" class="hearts" aria-hidden="true"></span>
+        </div>
+        <div class="hud-pill stamina-pill" role="group" aria-label="体力">
+          <span class="hud-key">体力</span>
+          <div id="stamina-track" class="stamina-track" role="progressbar" aria-label="体力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="stamina-fill" class="stamina-fill"></div>
+          </div>
+          <strong id="stamina-value" class="stamina-value">100</strong>
+        </div>
+      </div>
+      <div class="hud-group hud-right">
+        <div class="hud-pill score-pill"><span class="hud-key">得分</span><strong id="score">0</strong></div>
+        <div id="gum-pill" class="hud-pill gum-pill" role="status" aria-label="口香糖">
+          <span class="hud-key">口香糖</span>
+          <strong id="gum-count">×2</strong>
+          <span id="gum-status" class="gum-status">就绪</span>
+        </div>
+      </div>
+      <div id="hud-status" class="hud-status-panel" aria-label="玩家状态">
+        <div class="progress-row">
+          <div id="level-pill" class="hud-pill level-pill" role="status" aria-label="等级 1 / 15，经验 0 / 50">
+            <span class="hud-key">等级</span>
+            <strong id="player-level">Lv.1/15</strong>
+            <div id="xp-track" class="xp-track" role="progressbar" aria-label="经验值" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0">
+              <div id="xp-fill" class="xp-fill"></div>
+            </div>
+            <span id="xp-value" class="xp-value">0/50</span>
+          </div>
+          <div id="counter-pill" class="hud-pill counter-pill locked" role="status" aria-label="反杀卡车 未解锁">
+            <span class="hud-key">反杀</span>
+            <span id="counter-status" class="counter-status">未解锁</span>
+          </div>
+        </div>
+        <div id="attributes-row" class="attributes-row">
+          <div id="attribute-pill" class="hud-pill attribute-pill" role="status" aria-label="智力 1，魅力 1，力量 1">
+            <span class="attr-title">属性</span>
+            <span class="attr-item intelligence"><span class="attr-dot"></span><span class="attr-name">智力</span><strong id="attr-intelligence">1</strong></span>
+            <span class="attr-item charm"><span class="attr-dot"></span><span class="attr-name">魅力</span><strong id="attr-charm">1</strong></span>
+            <span class="attr-item strength"><span class="attr-dot"></span><span class="attr-name">力量</span><strong id="attr-strength">1</strong></span>
+          </div>
+          <div id="player-type-pill" class="hud-pill type-pill type-balanced" role="status" aria-label="猫类型 均衡型">
+            <span class="hud-key">类型</span><strong id="player-type-label">均衡型</strong>
+          </div>
+        </div>
+        <div id="cold-row" class="cold-row" hidden>
+          <span id="cold-pill" class="hud-pill cold-pill" role="status" aria-label="寒冷倒计时">
+            <span class="hud-key">寒冷</span>
+            <strong id="cold-countdown">20.0s</strong>
+          </span>
+        </div>
+        <div id="skills-row" class="skills-row" hidden>
+          <div id="skill-chips" class="skill-chips" aria-label="已获得技能"></div>
+        </div>
+        <div class="hint-row"><span id="hint" class="hint-pill" role="status" aria-live="polite">WASD / 方向键移动</span></div>
+      </div>
+    </div>
+
+    <div id="joystick" class="joystick" hidden aria-label="虚拟摇杆：按住并拖动来移动老吴">
+      <div id="joystick-knob" class="joystick-knob"></div>
+    </div>
+
+    <div id="action-bar" class="action-bar" hidden>
+      <button id="btn-room-action" class="action-btn room-action" type="button" aria-label="在猫窝休息" hidden>
+        <span id="room-action-label">休息</span><kbd class="keycap">E</kbd>
+      </button>
+      <button id="btn-interact" class="action-btn context" type="button" aria-label="进入房屋" hidden>
+        <span id="interact-label">进入</span><kbd id="interact-keycap" class="keycap">E</kbd>
+      </button>
+      <button id="btn-gum" class="action-btn gum" type="button" aria-label="嚼口香糖，恢复一点生命">
+        <span>嚼口香糖</span><kbd class="keycap">Q</kbd>
+      </button>
+      <button id="btn-hiss" class="action-btn hiss" type="button" aria-label="哈气，吓跑路人">
+        <span>哈气</span><kbd class="keycap">H</kbd>
+      </button>
+      <button id="btn-eat" class="action-btn eat" type="button" aria-label="吃食物，恢复体力">
+        <span>吃</span><kbd class="keycap">F</kbd>
+      </button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="achievement-stack" class="achievement-stack" role="status" aria-live="polite"></div>
+    <div id="network-hud" class="network-hud" hidden>
+      <span id="network-room-label" class="network-pill">房间 —</span>
+      <span id="network-transport-label" class="network-pill">—</span>
+      <span id="network-count-label" class="network-pill">1 人</span>
+      <button id="btn-leave-room" class="network-leave" type="button">离开房间</button>
+    </div>
+
+    <section id="encounter-panel" class="modal-panel encounter-panel" aria-live="polite" hidden>
+      <div class="panel-head">
+        <span class="tag">遭遇</span>
+        <strong id="opponent-name">—</strong>
+        <span id="encounter-sub" class="panel-sub">选择你的行动</span>
+      </div>
+      <p id="encounter-type-hint" class="type-hint" hidden></p>
+      <div class="choice-row">
+        <button id="btn-attack" class="choice-btn attack" type="button">攻击</button>
+        <button id="btn-block" class="choice-btn block" type="button">格挡</button>
+        <button id="btn-escape" class="choice-btn escape" type="button">逃跑</button>
+      </div>
+      <button id="btn-play-dead" class="play-dead-btn" type="button" hidden>装死</button>
+      <div id="reveal" class="reveal" hidden>
+        <span>老吴：<b id="reveal-player">—</b></span>
+        <span class="reveal-vs">VS</span>
+        <span><b id="reveal-ai-name">—</b>：<b id="reveal-ai">—</b></span>
+      </div>
+      <p id="outcome-text" class="outcome-text" hidden></p>
+    </section>
+
+    <section id="duel-panel" class="mash-dock duel-dock" aria-live="assertive" hidden>
+      <div class="mash-dock-info">
+        <div class="dock-meta">
+          <span class="tag">狂点</span>
+          <strong id="duel-heading">双方都选了攻击！</strong>
+          <span id="duel-countdown" class="panel-sub" role="timer">5.0 秒</span>
+        </div>
+        <p id="duel-type-hint" class="type-hint dock-hint" hidden></p>
+        <div class="mini-duel-row">
+          <span class="dock-name">老吴</span>
+          <div id="duel-player-track" class="progress-track mini-track" role="progressbar" aria-label="老吴进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="duel-player-bar" class="progress-fill player"></div>
+          </div>
+          <strong><span id="duel-player-value">0</span>/<span class="duel-target">100</span></strong>
+        </div>
+        <div class="mini-duel-row">
+          <span id="duel-ai-name" class="dock-name">对手</span>
+          <div id="duel-ai-track" class="progress-track mini-track" role="progressbar" aria-label="对手进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="duel-ai-bar" class="progress-fill ai"></div>
+          </div>
+          <strong><span id="duel-ai-value">0</span>/<span class="duel-target">100</span></strong>
+        </div>
+      </div>
+      <button id="btn-mash" class="mash-btn dock-mash" type="button" aria-label="狂点，增加老吴的进度">
+        <span>狂点！</span><span class="keycap mash-key">空格</span>
+      </button>
+      <p id="duel-result" class="dock-result" hidden></p>
+    </section>
+
+    <section id="pvp-offer-panel" class="modal-panel pvp-prompt" aria-live="polite" hidden>
+      <div class="panel-head">
+        <span class="tag">吴一把</span>
+        <strong>是否选择吴一把？</strong>
+      </div>
+      <p id="pvp-offer-text" class="outcome-text"></p>
+      <div class="choice-row pvp-choice-row">
+        <button id="btn-pvp-yes" class="choice-btn attack" type="button">是 / 吴一把</button>
+        <button id="btn-pvp-no" class="choice-btn escape" type="button">否 / 算了</button>
+      </div>
+    </section>
+
+    <section id="pvp-invite-panel" class="modal-panel pvp-prompt" aria-live="polite" hidden>
+      <div class="panel-head">
+        <span class="tag">吴一把邀请</span>
+        <strong id="pvp-invite-name">猫友邀请你吴一把</strong>
+      </div>
+      <p class="outcome-text">应战后进行 5 秒狂点；胜者得分/经验，败者扣 1 点生命（不低于 1）。</p>
+      <div class="choice-row pvp-choice-row">
+        <button id="btn-pvp-reject" class="choice-btn escape" type="button">拒绝</button>
+        <button id="btn-pvp-accept" class="choice-btn attack" type="button">应战</button>
+      </div>
+    </section>
+
+    <section id="pvp-wait-panel" class="modal-panel pvp-prompt" aria-live="polite" hidden>
+      <div class="panel-head">
+        <span class="tag">吴一把</span>
+        <strong id="pvp-wait-text">等待回应……</strong>
+      </div>
+      <button id="btn-pvp-cancel" class="choice-btn escape" type="button">取消邀请</button>
+    </section>
+
+    <section id="pvp-panel" class="mash-dock pvp-dock" aria-live="assertive" hidden>
+      <div class="mash-dock-info">
+        <div class="dock-meta">
+          <span class="tag">吴一把</span>
+          <strong>狂点对决</strong>
+          <span id="pvp-countdown" class="panel-sub" role="timer">5.0 秒</span>
+        </div>
+        <div class="mini-duel-row">
+          <span id="pvp-self-name" class="dock-name">老吴</span>
+          <div id="pvp-self-track" class="progress-track mini-track" role="progressbar" aria-label="自己进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="pvp-self-bar" class="progress-fill player"></div>
+          </div>
+          <strong><span id="pvp-self-value">0</span>/<span class="pvp-target">100</span></strong>
+        </div>
+        <div class="mini-duel-row">
+          <span id="pvp-opponent-name" class="dock-name">猫友</span>
+          <div id="pvp-opponent-track" class="progress-track mini-track" role="progressbar" aria-label="对手进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="pvp-opponent-bar" class="progress-fill ai"></div>
+          </div>
+          <strong><span id="pvp-opponent-value">0</span>/<span class="pvp-target">100</span></strong>
+        </div>
+      </div>
+      <button id="btn-pvp-mash" class="mash-btn dock-mash" type="button" aria-label="吴一把狂点">
+        <span>狂点！</span><span class="keycap mash-key">空格</span>
+      </button>
+      <p id="pvp-result" class="dock-result" hidden></p>
+    </section>
+
+    <section id="start-screen" class="overlay" aria-labelledby="game-title">
+      <div class="card start-card">
+        <p class="kicker">3D 低多边形 · 街头猫生</p>
+        <h1 id="game-title" class="game-title">橘猫老吴</h1>
+        <p class="tagline">散步、升级选技能，顺便反杀大卡车。</p>
+        <div class="rule-chips" aria-label="玩法简介">
+          <span class="chip">3 条命</span>
+          <span class="chip">升级选技能</span>
+          <span class="chip">攻击 / 格挡</span>
+          <span class="chip">狂点对决</span>
+          <span class="chip">反杀 / 躲卡车</span>
+        </div>
+        <button id="btn-start" class="btn-primary" type="button" disabled aria-busy="true">加载中…</button>
+        <button id="btn-multiplayer" class="btn-secondary" type="button">联机同游</button>
+        <p class="controls-note">
+          <span class="desktop-note">WASD / 方向键移动 · 拖动画面转视角 · Q 口香糖 · H 哈气 · F 吃 · 空格狂点</span>
+          <span class="touch-note">左下摇杆移动 · 滑动画面转视角 · 右下按钮互动 · 对决时狂点大按钮</span>
+        </p>
+        <p class="voice-note">遭遇其他猫时，才会播放一次「老吴 老吴」音效</p>
+        <p id="record-note" class="record-note" hidden></p>
+      </div>
+    </section>
+
+    <section id="multiplayer-screen" class="overlay" aria-labelledby="multiplayer-title" hidden>
+      <div class="card multiplayer-card">
+        <p class="kicker">联机同游</p>
+        <h2 id="multiplayer-title" class="multiplayer-title">猫友房间</h2>
+        <p id="multiplayer-status" class="multi-status" aria-live="polite">优先使用 WebSocket；静态站会自动切换到 PeerJS。</p>
+        <label class="multi-field" for="multiplayer-name">猫友名
+          <input id="multiplayer-name" type="text" maxlength="12" value="老吴" autocomplete="off">
+        </label>
+        <label class="multi-field" for="multiplayer-room">房间码
+          <input id="multiplayer-room" type="text" maxlength="8" placeholder="加入时填写；创建时可留空" autocomplete="off" autocapitalize="characters">
+        </label>
+        <button id="btn-copy-room" class="btn-secondary multi-copy" type="button">复制房间码</button>
+        <div class="multi-actions">
+          <button id="btn-create-room" class="btn-primary" type="button">创建房间</button>
+          <button id="btn-join-room" class="btn-primary" type="button">加入房间</button>
+        </div>
+        <button id="btn-multi-back" class="btn-secondary" type="button">返回单机</button>
+        <p id="multiplayer-endpoint" class="multi-note" aria-live="polite"></p>
+        <button id="btn-copy-endpoint" class="btn-secondary multi-copy" type="button">复制服务器地址</button>
+        <p class="multi-note">好友会看到彼此的猫；房间最多 4 人。没有 WebSocket 服务器时自动使用 PeerJS/WebRTC，单机玩法完全保留。</p>
+      </div>
+    </section>
+
+    <section id="end-screen" class="overlay" aria-labelledby="end-title" hidden>
+      <div class="card end-card">
+        <p class="kicker">本局结束</p>
+        <h2 id="end-title" class="end-title">被猫挠败了</h2>
+        <p id="end-sub" class="end-sub">老吴的毛都炸了，先舔舔伤口吧。</p>
+        <div class="final-score">
+          <span>最终分数</span>
+          <strong id="final-score">0</strong>
+        </div>
+        <div id="end-record" class="end-record" aria-live="polite" hidden></div>
+        <button id="btn-restart" class="btn-primary" type="button">重新开始</button>
+      </div>
+    </section>
+
+    <section id="upgrade-screen" class="overlay upgrade-overlay" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden>
+      <div class="card upgrade-card">
+        <p class="kicker" id="upgrade-kicker">升级</p>
+        <h2 id="upgrade-title" class="upgrade-title">Lv.1 → Lv.2</h2>
+        <p id="upgrade-sub" class="upgrade-sub">老吴升到了 Lv.2！</p>
+        <div class="upgrade-xp">
+          <span class="upgrade-xp-label">经验</span>
+          <div class="xp-track upgrade-xp-track" role="progressbar" aria-label="升级后的经验进度" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0">
+            <div id="upgrade-xp-fill" class="xp-fill"></div>
+          </div>
+          <strong id="upgrade-xp-value">0/50</strong>
+        </div>
+        <div id="skill-cards" class="skill-cards" role="group" aria-label="选择一个技能"></div>
+        <p id="upgrade-note" class="upgrade-note">三选一：选择一张技能卡，立即生效</p>
+      </div>
+    </section>
+
+    <audio id="laowu-audio" preload="none"></audio>
+  </div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="config/network-config.js"></script>
+<script src="src/js/config/constants.js"></script>
+<script src="src/js/config/skills.js"></script>
+<script src="src/js/config/regions.js"></script>
+<script src="src/js/core/dom.js"></script>
+<script src="src/js/core/state.js"></script>
+<script src="src/js/core/audio.js"></script>
+<script src="src/js/core/engine.js"></script>
+<script src="src/js/entities/models.js"></script>
+<script src="src/js/world/street.js"></script>
+<script src="src/js/world/areas.js"></script>
+<script src="src/js/world/terrain-build.js"></script>
+<script src="src/js/world/houses.js"></script>
+<script src="src/js/world/interactions.js"></script>
+<script src="src/js/world/environment.js"></script>
+<script src="src/js/world/records.js"></script>
+<script src="src/js/network/world-session.js"></script>
+<script src="src/js/network/world-snapshot.js"></script>
+<script src="src/js/network/world-apply.js"></script>
+<script src="src/js/network/world-authority-ai.js"></script>
+<script src="src/js/network/world-sync.js"></script>
+<script src="src/js/entities/spawners-cats.js"></script>
+<script src="src/js/entities/spawners-npcs.js"></script>
+<script src="src/js/entities/spawners-trucks-fx.js"></script>
+<script src="src/js/gameplay/session.js"></script>
+<script src="src/js/gameplay/progression.js"></script>
+<script src="src/js/gameplay/progression-skills.js"></script>
+<script src="src/js/gameplay/encounter.js"></script>
+<script src="src/js/gameplay/duel.js"></script>
+<script src="src/js/gameplay/items.js"></script>
+<script src="src/js/gameplay/trucks.js"></script>
+<script src="src/js/gameplay/ai-cats.js"></script>
+<script src="src/js/gameplay/ai-update.js"></script>
+<script src="src/js/network/pvp.js"></script>
+<script src="src/js/network/pvp-result.js"></script>
+<script src="src/js/gameplay/dog-swallow.js"></script>
+<script src="src/js/gameplay/fx-combat.js"></script>
+<script src="src/js/gameplay/fx-playing.js"></script>
+<script src="src/js/ui/toast.js"></script>
+<script src="src/js/ui/hud.js"></script>
+<script src="src/js/ui/hints.js"></script>
+<script src="src/js/network/transport.js"></script>
+<script src="src/js/network/transport-remotes.js"></script>
+<script src="src/js/network/transport-messages.js"></script>
+<script src="src/js/network/connection.js"></script>
+<script src="src/js/runtime/loop.js"></script>
+<script src="src/js/runtime/controls.js"></script>
+<script src="src/js/debug/state.js"></script>
+<script src="src/js/debug/api.js"></script>
+<script src="src/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: laowu-3d
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: STATIC_DIR
+        value: dist
+      - key: SERVE_STATIC
+        value: "1"
+      - key: PUBLIC_WS_URL
+        value: wss://laowu-3d.onrender.com/ws
+      - key: ALLOWED_ORIGINS
+        value: https://laowu-3d.onrender.com
+      - key: MAX_PLAYERS
+        value: "4"
+      - key: MAX_ROOMS
+        value: "100"

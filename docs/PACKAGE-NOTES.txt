@@ -1,0 +1,19 @@
+《橘猫老吴》3D 版项目包
+
+根目录：
+- index.html：3D 游戏主入口
+- README.md：根目录唯一说明文件（总览与导航）
+- start-game.cmd：Windows 一键启动本地静态服务
+- package.json / package-lock.json：ws 依赖与 start / build / verify 脚本
+- render.yaml：Render Blueprint（单 Free Web Service，同时托管页面与 WSS）
+- .node-version：Render 使用的 Node.js 版本
+- .env.example：环境变量示例（PUBLIC_WS_URL / ALLOWED_ORIGINS 等）
+
+分类目录：
+- assets/：静态资源（laowu.mp3、hiss.mp3、eat.mp3、qrcode.js）
+- config/：运行时配置（network-config.js）
+- docs/：全部文档（AI-HANDOFF.md、DESIGN.md、FILE-TREE.md、NETWORK-DEPLOY.md、PACKAGE-NOTES.txt）
+- server/：Node.js WebSocket 房间服务（server.js + lib/）
+- src/：前端源码（css/ 6 个样式表 + js/ 9 个子目录 + main.js，共 49 模块）
+- tools/：生产构建（build.js）、自动化回归校验（verify.js）、部署验证（verify-deploy.js）与 Windows 本地启动工具（play-server.ps1、play.html）
+- vendor/：第三方库（three.min.js、peerjs.min.js）

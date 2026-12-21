@@ -1,0 +1,558 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8c18f">
+  <title>橘猫老吴 · 手机电脑点玩</title>
+  <style>
+    :root {
+      --ink: #3a2a24;
+      --ink-soft: #5e463b;
+      --paper: #fff7e9;
+      --orange: #f08a3c;
+      --orange-dark: #cf6a26;
+      --font: "Trebuchet MS", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; margin: 0; }
+
+    body {
+      color: var(--ink);
+      font-family: var(--font);
+      background-color: #f7c08f;
+      background-image:
+        radial-gradient(circle at 12% 12%, rgba(255, 247, 224, .95) 0, rgba(255, 247, 224, 0) 34%),
+        radial-gradient(circle at 88% 4%, rgba(255, 219, 171, .85) 0, rgba(255, 219, 171, 0) 40%),
+        linear-gradient(180deg, #ffe8ca 0%, #f8c18f 48%, #e5a474 100%);
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: min(1040px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: clamp(16px, 2.6vw, 28px) 0 12px;
+    }
+
+    .hero { text-align: center; }
+
+    .kicker {
+      margin: 0 0 6px;
+      color: #8f4f2d;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .2em;
+    }
+
+    .title {
+      margin: 0;
+      color: #f3903f;
+      font-family: "Arial Rounded MT Bold", "Trebuchet MS", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: clamp(44px, 7.6vw, 72px);
+      font-weight: 900;
+      line-height: 1.04;
+      letter-spacing: .03em;
+      text-shadow:
+        3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink),
+        3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink),
+        0 7px 0 rgba(58, 42, 36, .18);
+    }
+
+    .sub {
+      margin: 10px auto 0;
+      max-width: 36em;
+      color: var(--ink-soft);
+      font-size: clamp(14px, 1.8vw, 17px);
+      font-weight: 800;
+      line-height: 1.65;
+    }
+
+    .panel {
+      display: flex;
+      align-items: stretch;
+      gap: clamp(16px, 2.4vw, 26px);
+      padding: clamp(18px, 2.6vw, 28px) clamp(18px, 3vw, 32px);
+      border: 3px solid var(--ink);
+      border-radius: 30px;
+      background: linear-gradient(180deg, #fffaf0 0%, #fff2dd 100%);
+      box-shadow: 0 9px 0 rgba(58, 42, 36, .86), 0 24px 48px rgba(75, 43, 20, .22);
+    }
+
+    .device { min-width: 0; display: flex; flex-direction: column; }
+    .device.pc { flex: 0.92; justify-content: center; }
+    .device.phone { flex: 1.08; }
+
+    .device-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 11px 4px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #ffe9c7;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #45a678;
+      box-shadow: 0 0 0 4px rgba(69, 166, 120, .16);
+    }
+
+    .dot.orange { background: var(--orange); box-shadow: 0 0 0 4px rgba(240, 138, 60, .16); }
+
+    .device h2 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(23px, 2.8vw, 31px);
+      font-weight: 900;
+      letter-spacing: .01em;
+      line-height: 1.25;
+    }
+
+    .device p {
+      margin: 8px 0 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      min-width: 218px;
+      min-height: 58px;
+      margin-top: 20px;
+      padding: 0 28px;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffb25f 0%, #f08a3c 100%);
+      color: #2f211c;
+      font-size: clamp(20px, 2.2vw, 24px);
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-decoration: none;
+      box-shadow: 0 6px 0 var(--ink), 0 12px 20px rgba(58, 42, 36, .18);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.04); }
+    .btn-primary:active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 var(--ink), 0 4px 8px rgba(58, 42, 36, .18);
+    }
+    .btn-primary:focus-visible, .copy-btn:focus-visible, select:focus-visible {
+      outline: 3px solid #2f6fb2;
+      outline-offset: 4px;
+    }
+
+    .divider {
+      position: relative;
+      flex: 0 0 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .divider .line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      border-left: 2px dashed rgba(58, 42, 36, .20);
+      transform: translateX(-1px);
+    }
+
+    .divider .or {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(58, 42, 36, .18);
+      border-radius: 50%;
+      background: #fff6e8;
+      color: #8a6b5a;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .qr-frame {
+      flex: none;
+      align-self: center;
+      width: clamp(178px, 20vw, 216px);
+      aspect-ratio: 1 / 1;
+      margin-top: 14px;
+      padding: 9px;
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 5px 0 rgba(58, 42, 36, .24);
+    }
+
+    .qr-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: #8a5b48;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: pre-line;
+      text-align: center;
+    }
+
+    .qr-box svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+    }
+
+    .url-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      margin-top: 13px;
+    }
+
+    .url-row code {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 2px dashed rgba(58, 42, 36, .24);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .62);
+      color: #5b3a28;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .copy-btn {
+      flex: none;
+      min-height: 38px;
+      padding: 0 13px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: #ffe2b8;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(58, 42, 36, .72);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .copy-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(58, 42, 36, .72); }
+    .copy-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+
+    .lan-multi {
+      width: 100%;
+      margin-top: 11px;
+      color: #6b5042;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .lan-multi label { display: block; margin-bottom: 5px; }
+
+    .lan-multi select {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 10px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: #fffaf0;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .warning {
+      width: 100%;
+      margin: 11px 0 0;
+      padding: 8px 10px;
+      border: 2px solid rgba(165, 62, 42, .24);
+      border-radius: 12px;
+      background: #ffe7dc;
+      color: #923a27;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .device .tiny {
+      margin-top: 9px;
+      color: #8a6b5a;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .foot {
+      text-align: center;
+      color: #4d352a;
+    }
+
+    .foot p {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .foot .tiny {
+      margin-top: 4px;
+      color: #704c37;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .foot strong { font-weight: 900; }
+
+    @media (max-width: 820px) {
+      .panel { flex-direction: column; gap: 16px; border-radius: 24px; }
+      .device { flex: none; width: 100%; }
+      .divider { flex: 0 0 30px; width: 100%; }
+      .divider .line {
+        top: 50%;
+        right: 0;
+        bottom: auto;
+        left: 0;
+        width: auto;
+        height: 0;
+        border-top: 2px dashed rgba(58, 42, 36, .20);
+        border-left: 0;
+        transform: translateY(-1px);
+      }
+      .btn-primary { align-self: stretch; width: 100%; }
+      .qr-frame { width: min(58vw, 216px); }
+      .device.phone { align-items: center; }
+      .device.phone .device-head,
+      .device.phone h2,
+      .device.phone > p:not(.tiny),
+      .device.phone > .tiny { align-self: stretch; text-align: left; }
+    }
+
+    @media (max-width: 430px) {
+      .page { width: calc(100% - 20px); }
+      .panel { padding: 18px 16px; }
+      .btn-primary { min-width: 0; }
+      .device h2 { font-size: 23px; }
+      .title { font-size: 46px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="kicker">橘猫街头遭遇战 · 3D 双端点玩</p>
+      <h1 class="title">橘猫老吴</h1>
+      <p class="sub">电脑直接点，手机扫一扫。同一个 Wi-Fi，马上开玩。</p>
+    </header>
+
+    <section class="panel" aria-label="选择游玩设备">
+      <div class="device pc">
+        <div class="device-head">
+          <span class="tag">电脑端</span>
+          <span class="dot" aria-hidden="true"></span>
+        </div>
+        <h2>点一下，直接开玩</h2>
+        <p>就在这台电脑的浏览器里打开 3D 街头：WASD / 方向键移动，按住画面拖动转视角、滚轮缩放，Q 嚼口香糖，H 哈气，F 吃东西；遭遇时选「攻击 / 格挡」，狂点对决时空格键或大按钮连点。老吴会升级，每次升级从三张技能卡里选一张；6 级或拥有「卡车猎手」后还能反杀大卡车，等级高于带等级的大狗时也能反杀大狗。大世界包含城市、农村、平原、工业区、公园林地、居民区 6 个地形区块，区块之间由道路入口连接，各区域有不同的猫/路人/食物/卡车刷新权重和 9 间可进入猫屋（城市 3、农村 2、平原 1、公园林地 1、居民区 2）；每间猫屋门口旁有爬梯，按 E 或点「爬梯」可上屋顶，屋顶可躲大狗/卡车并有每局一次的拾取物；城市内分为旧街 / 商街 / 新街三段。各区域都可能出现巡逻大狗（城市刷新较慢），追上会咬人，可用 H 哈气吓退或躲进猫屋。街道和哈气掉落中还会极小概率出现巧克力，靠近后按 F 或点「吃」即可食用。哈气后路人可能逃跑、骂骂咧咧追两步、掏手机拍照或吓得丢食物；城市垃圾桶/纸箱、农村鸡窝/稻草人、公园长椅可按 E 或点互动按钮推/踢，引发声响与街头恐慌连锁。四季循环会改变场景色调、粒子和冬季积雪，并影响各地刷新；春天开局，每季 180 秒。冬季夜晚在户外停留太久会冻死，记得及时进屋；首次成就解锁会立即在屏幕上弹出提示。门口按 E 或点「进入」可进屋，室内按 E 或点「离开」返回。猫有胆/斗/吃/懒性格，地图上会刷新鱼干和猫薄荷，猫屋室内还有随机隐藏道具。</p>
+        <a id="play-pc" class="btn-primary" href="/index.html">立即开始游戏</a>
+        <p class="tiny">游戏窗口会在这个页面里打开；请保持启动窗口开着。</p>
+      </div>
+
+      <div class="divider" aria-hidden="true">
+        <span class="line"></span>
+        <span class="or">或</span>
+      </div>
+
+      <div class="device phone">
+        <div class="device-head">
+          <span class="tag">手机端</span>
+          <span class="dot orange" aria-hidden="true"></span>
+        </div>
+        <h2>扫一扫，直接开玩</h2>
+        <p>手机连上同一个 Wi-Fi，用相机扫码，直接打开 3D 街头：左下摇杆移动，单指滑动画面转视角、双指捏合缩放，右下「哈气 / 吃 / 口香糖」按钮互动，遭遇、狂点和升级选技能都用触摸操作。猫屋门口/室内会在行动栏顶部出现「进入/离开」按钮。</p>
+
+        <div class="qr-frame" aria-label="手机扫码打开游戏的二维码">
+          <div id="qr-box" class="qr-box">正在生成二维码…</div>
+        </div>
+
+        <div id="lan-multi" class="lan-multi" hidden>
+          <label for="lan-select">如果扫码打不开，换一个电脑地址试试</label>
+          <select id="lan-select"></select>
+        </div>
+
+        <div class="url-row">
+          <code id="phone-url" aria-live="polite">正在检测电脑的网络地址…</code>
+          <button id="copy-btn" class="copy-btn" type="button" disabled>复制</button>
+        </div>
+
+        <p id="net-warning" class="warning" hidden></p>
+        <p class="tiny">建议用手机自带相机或浏览器扫码。首次连接如果弹出 Windows 防火墙提示，请允许“专用网络”；手机和电脑必须连接同一个路由器 / Wi-Fi。</p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p><strong>保持黑色启动窗口开着</strong>，手机和电脑才能访问；关闭窗口后服务立即停止。</p>
+        <p class="tiny">本地单机运行不经过外网；3D 版 index.html 依赖同目录的 vendor/、config/、src/ 与 assets/{laowu,hiss,eat}.mp3。完整 3D 版包含 28 个技能、等级成长、大卡车反杀、6 个地形区块与自由视角、9 间可进入猫屋与屋顶爬梯、带等级的大狗与大狗狂点/吞咽、四类猫性格差异、四类路人反应、街头恶作剧、四季循环、冬季夜晚冻死、9 个成就弹窗和巧克力食物；支持 WebSocket / PeerJS 双通道联机同游与「吴一把」PvP 约战。</p>
+    </footer>
+  </main>
+
+  <script src="/assets/qrcode.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var qrBox = document.getElementById('qr-box');
+      var urlEl = document.getElementById('phone-url');
+      var copyBtn = document.getElementById('copy-btn');
+      var multi = document.getElementById('lan-multi');
+      var select = document.getElementById('lan-select');
+      var warning = document.getElementById('net-warning');
+      var currentUrl = '';
+      var serverPort = location.port || '8123';
+      var qrScriptBroken = typeof window.qrcode !== 'function';
+
+      function showWarning(message) {
+        warning.textContent = message;
+        warning.hidden = false;
+      }
+
+      function clearWarning() {
+        warning.hidden = true;
+        warning.textContent = '';
+      }
+
+      function showQrFallback(message) {
+        qrBox.textContent = message;
+      }
+
+      function renderQr(url) {
+        if (qrScriptBroken) {
+          showQrFallback('二维码组件未加载，请手动复制下面的地址到手机浏览器打开。');
+          return;
+        }
+        try {
+          var qr = window.qrcode(0, 'M');
+          qr.addData(url);
+          qr.make();
+          qrBox.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+        } catch (error) {
+          showQrFallback('二维码生成失败，请手动复制下面的地址到手机浏览器打开。');
+        }
+      }
+
+      function setPhoneUrl(url) {
+        currentUrl = url;
+        urlEl.textContent = url;
+        copyBtn.disabled = false;
+        renderQr(url);
+      }
+
+      function buildUrl(ip) {
+        return 'http://' + ip + ':' + serverPort + '/index.html';
+      }
+
+      function loadInfo() {
+        return fetch('/api/info', { cache: 'no-store' }).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        });
+      }
+
+      loadInfo().then(function (info) {
+        if (info && info.port) serverPort = String(info.port);
+        var addresses = Array.isArray(info && info.addresses) ? info.addresses : [];
+
+        if (addresses.length === 0) {
+          urlEl.textContent = '未检测到局域网地址';
+          copyBtn.disabled = true;
+          showQrFallback('手机暂时无法扫码。\n请检查电脑是否已连接 Wi-Fi 或网线，然后重新启动。');
+          showWarning('没有检测到可用的局域网 IPv4 地址。请让电脑连上 Wi-Fi 或网线后，关闭窗口并重新双击“start-game.cmd”。');
+          multi.hidden = true;
+          return;
+        }
+
+        clearWarning();
+        var preferred = location.hostname;
+        var selected = addresses.indexOf(preferred) >= 0 ? preferred : addresses[0];
+        select.innerHTML = '';
+        addresses.forEach(function (ip) {
+          var option = document.createElement('option');
+          option.value = ip;
+          option.textContent = ip + (ip === preferred ? '（当前页面地址）' : '');
+          select.appendChild(option);
+        });
+        select.value = selected;
+        multi.hidden = addresses.length <= 1;
+        setPhoneUrl(buildUrl(selected));
+        select.addEventListener('change', function () {
+          setPhoneUrl(buildUrl(select.value));
+        });
+      }).catch(function () {
+        urlEl.textContent = '读取网络地址失败';
+        copyBtn.disabled = true;
+        showQrFallback('读取网络信息失败。\n请关闭本页，重新双击“start-game.cmd”。');
+        showWarning('无法连接本地启动服务。请确认黑色启动窗口没有关闭，然后刷新本页；如果仍然失败，请重新双击“start-game.cmd”。');
+      });
+
+      copyBtn.addEventListener('click', function () {
+        if (!currentUrl) return;
+        var done = function () {
+          copyBtn.textContent = '已复制';
+          window.setTimeout(function () { copyBtn.textContent = '复制'; }, 1500);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(currentUrl).then(done, function () {
+            window.prompt('复制下面的手机地址：', currentUrl);
+          });
+        } else {
+          window.prompt('复制下面的手机地址：', currentUrl);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

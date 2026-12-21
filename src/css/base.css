@@ -1,0 +1,151 @@
+:root {
+  --ink: #3a2a24;
+  --ink-soft: #5e463b;
+  --paper: #fff7e9;
+  --paper-deep: #f3e2ca;
+  --orange: #f08a3c;
+  --orange-dark: #cf6a26;
+  --red: #e2574c;
+  --teal: #4ea696;
+  --teal-dark: #2e8378;
+  --gold: #ffd166;
+  --green: #4caf7a;
+  --font: "Trebuchet MS", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; }
+html { background: #e4ae7d; }
+
+body {
+  overflow: hidden;
+  background: #e4ae7d;
+  color: var(--ink);
+  font-family: var(--font);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button { font-family: inherit; }
+[hidden] { display: none !important; }
+
+#game-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 78% 15%, #fff3cb 0, #fff3cb 2.8%, rgba(255, 238, 192, .70) 3.4%, rgba(255, 236, 186, .25) 7.5%, rgba(255, 236, 186, 0) 15%),
+    linear-gradient(180deg, #ffe9cc 0%, #ffd1a2 46%, #f3b07b 78%, #e9a06e 100%);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#game {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: grab;
+}
+
+#game-shell.night {
+  background:
+    radial-gradient(circle at 78% 15%, #eef4ff 0, #eef4ff 2.4%, rgba(204, 222, 255, .68) 3.2%, rgba(166, 194, 255, .16) 7%, rgba(135, 168, 255, 0) 14%),
+    linear-gradient(180deg, #2d3a60 0%, #232c4e 44%, #2c2946 74%, #1e192d 100%);
+}
+
+#game-shell.inside-house {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 218, 170, .18), rgba(255, 218, 170, 0) 46%),
+    linear-gradient(180deg, #3a2a21 0%, #221713 58%, #160f0c 100%);
+}
+
+#season-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  transition: background .8s ease;
+}
+
+#game-shell.inside-house #season-fx { display: none; }
+#game-shell.season-spring #season-fx {
+  background: linear-gradient(180deg, rgba(255, 184, 205, .07) 0%, rgba(255, 224, 235, .03) 48%, rgba(255, 188, 210, .06) 100%);
+}
+#game-shell.season-summer #season-fx {
+  background: linear-gradient(180deg, rgba(255, 238, 170, .05) 0%, rgba(255, 247, 214, .025) 52%, rgba(255, 222, 142, .05) 100%);
+}
+#game-shell.season-autumn #season-fx {
+  background: linear-gradient(180deg, rgba(255, 166, 91, .10) 0%, rgba(255, 203, 143, .045) 50%, rgba(214, 122, 65, .09) 100%);
+}
+#game-shell.season-winter #season-fx {
+  background: linear-gradient(180deg, rgba(214, 232, 255, .16) 0%, rgba(238, 246, 255, .08) 52%, rgba(203, 222, 249, .12) 100%);
+}
+
+#season-fx .season-particle {
+  position: absolute;
+  top: -10vh;
+  display: block;
+  will-change: transform;
+  animation-name: season-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+#season-fx .season-particle.petal {
+  background: var(--pc, #ffb8cd);
+  border-radius: 55% 55% 55% 4%;
+  opacity: .78;
+}
+#season-fx .season-particle.leaf {
+  background: var(--pc, #d98134);
+  border-radius: 65% 12% 65% 12%;
+  opacity: .84;
+}
+#season-fx .season-particle.snow {
+  background: var(--pc, #ffffff);
+  border-radius: 50%;
+  box-shadow: 0 0 5px rgba(255, 255, 255, .7);
+  opacity: .86;
+}
+#season-fx .season-particle.mote {
+  background: var(--pc, #ffe38a);
+  border-radius: 50%;
+  box-shadow: 0 0 7px rgba(255, 227, 138, .9);
+  opacity: .62;
+  animation-name: season-rise;
+}
+@keyframes season-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift, 30px), 112vh, 0) rotate(var(--spin, 360deg)); }
+}
+@keyframes season-rise {
+  0% { transform: translate3d(0, 112vh, 0) rotate(0deg); opacity: 0; }
+  14% { opacity: .75; }
+  100% { transform: translate3d(var(--drift, 20px), -12vh, 0) rotate(180deg); opacity: 0; }
+}
+
+.fatal-error {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #fff7e9;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.75;
+  text-align: center;
+}
