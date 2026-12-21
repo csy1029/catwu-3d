@@ -185,8 +185,9 @@ function startGame() {
   if (typeof document.activeElement !== 'undefined' && document.activeElement && document.activeElement.blur) {
     document.activeElement.blur();
   }
-  // 从主菜单进入单机游戏时，直接激活当前预览场景中的所有实体（不重置 game.clock，避免时间轴回跳）
-  if (game.mode === 'menu' && !world.shared && game.player) {
+  // 从主菜单进入单机游戏时，直接激活当前预览场景中的所有实体（不重置 game.clock，避免时间轴回跳）。
+  // 联机房间必须走完整重置，让 worldPrepareSession() 建立房主权威 / 访客共享世界。
+  if (game.mode === 'menu' && !world.shared && !worldNetworkReady() && game.player) {
     clearInputState();
     hideToastNow();
     game.mode = 'playing';

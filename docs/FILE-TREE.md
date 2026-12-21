@@ -71,6 +71,7 @@ CatWu/
 │       │   ├── pvp-result.js         # PvP 结算、断线取消与消息路由
 │       │   ├── transport.js          # 连接管理、心跳重连与本地动作状态
 │       │   ├── transport-messages.js # 消息分发、广播与 PeerJS/WS 绑定
+│       │   ├── transport-mqtt.js     # 公共 MQTT 中继、批量压缩队列与房主/访客握手
 │       │   ├── transport-remotes.js  # 远端玩家模型、铭牌与插值
 │       │   ├── world-apply.js        # 远端实体状态与快照应用
 │       │   ├── world-authority-ai.js # 权威端路人/卡车/恶犬 AI 驱动
@@ -100,17 +101,22 @@ CatWu/
 │   ├── verify-deploy.js              # 公网 HTTP/WSS 部署验证脚本
 │   └── verify.js                     # 自动化回归校验脚本
 ├── vendor/
+│   ├── MQTTJS-LICENSE.txt
+│   ├── PAKO-LICENSE.txt
 │   ├── PEERJS-LICENSE.txt
+│   ├── mqtt.min.js                   # MQTT over WebSocket 客户端
+│   ├── pako.min.js                   # MQTT 批次 gzip 压缩
 │   ├── peerjs.min.js                 # PeerJS 联机回退库
 │   ├── THREE-LICENSE.txt
 │   └── three.min.js                  # Three.js 渲染引擎
 ├── .env.example                      # Render/本地环境变量示例
 ├── .gitignore
-├── .node-version                     # Render 使用的 Node.js 版本
+├── .node-version                     # 可选 Node 自托管使用的 Node.js 版本
+├── .nojekyll                         # GitHub Pages 关闭 Jekyll 处理
 ├── index.html                        # 3D 游戏主入口
 ├── package-lock.json
 ├── package.json                      # 根启动/构建脚本与 ws 依赖
 ├── README.md                         # 根目录唯一文档（总览入口）
-├── render.yaml                       # Render Blueprint 部署配置
+├── render.yaml                       # 可选 Render Blueprint 自托管配置
 └── start-game.cmd                    # Windows 一键启动脚本
 ```

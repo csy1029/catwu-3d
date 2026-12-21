@@ -1,3 +1,5 @@
+# 可选：Render 自托管示例。当前公网方案是 GitHub Pages + 公共 MQTT/PeerJS。
+# Render 新账号可能在创建服务时要求先添加付款方式验证；它不是本项目当前部署路径。
 services:
   - type: web
     name: laowu-3d

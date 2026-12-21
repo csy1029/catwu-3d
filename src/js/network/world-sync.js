@@ -258,7 +258,16 @@ function worldAuthorityUpdate(dt) {
     worldSendEnvironment();
   }
   world.tick += 1;
-  worldBroadcastChanges();
+  if (network.kind === 'mqtt') {
+    world.mqttBroadcastAccumulator = (world.mqttBroadcastAccumulator || 0) + step;
+    const mqttInterval = 1 / Math.max(1, Number(networkMqttOptions().broadcastHz) || 4);
+    if (world.mqttBroadcastAccumulator >= mqttInterval) {
+      world.mqttBroadcastAccumulator = 0;
+      worldBroadcastChanges();
+    }
+  } else {
+    worldBroadcastChanges();
+  }
   worldUpdateSharedVisibility();
 }
 
@@ -299,4 +308,3 @@ function worldEndSession() {
   world.snapshotBuffer = null;
   world.pendingSnapshot = null;
 }
-

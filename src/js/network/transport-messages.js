@@ -110,7 +110,7 @@ function networkSendRaw(message) {
     }
     return false;
   }
-  if (network.kind === 'peerjs') {
+  if (network.kind === 'peerjs' || network.kind === 'mqtt') {
     if (network.role === 'host') {
       return networkBroadcastPeer(message, null);
     }
@@ -123,6 +123,9 @@ function networkSendRaw(message) {
 }
 
 function networkBroadcastPeer(message, exceptConn) {
+  if (network.kind === 'mqtt' && network.role === 'host') {
+    return networkMqttHostBroadcast(message, exceptConn);
+  }
   let sent = false;
   for (const conn of network.connections.values()) {
     if (!conn || conn === exceptConn || !conn.open) continue;
@@ -316,4 +319,3 @@ function networkAttachWebSocket(ws, mode, room, name, resumeToken) {
     };
   });
 }
-

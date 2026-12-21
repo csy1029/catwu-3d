@@ -151,10 +151,14 @@ function worldUseArea(areaId, fn, options) {
   }
 }
 
-function worldPrepareSession() {
-  const shared = !!(CONFIG.worldSyncEnabled && network.active &&
-    (network.kind === 'websocket' || network.kind === 'peerjs') &&
+function worldNetworkReady() {
+  return !!(CONFIG.worldSyncEnabled && network.active &&
+    (network.kind === 'websocket' || network.kind === 'peerjs' || network.kind === 'mqtt') &&
     (network.role === 'host' || network.role === 'client'));
+}
+
+function worldPrepareSession() {
+  const shared = worldNetworkReady();
   const hasWorldModels = WORLD_AREAS.some((area) => {
     const store = world.areaState && world.areaState[area.id];
     return !!(store && (store.cats.length || store.foods.length || store.chocolatePickups.length ||
@@ -169,6 +173,7 @@ function worldPrepareSession() {
   world.version = 0;
   world.tick = 0;
   world.tickAccumulator = 0;
+  world.mqttBroadcastAccumulator = 0;
   world.serialized.clear();
   world.entityVersions.clear();
   world.snapshotBuffer = null;
@@ -276,4 +281,3 @@ function worldUpdateSharedVisibility() {
     for (const truck of store.trucks) if (truck.root) truck.root.visible = visible;
   }
 }
-

@@ -303,12 +303,13 @@ const CONFIG = {
   houseInteractRangeX: 1.8,        // 门交互 X 范围
   houseInteractRangeZ: 1.5,        // 门交互 Z 范围
 
-  // 联机：WebSocket(Node) 优先，PeerJS/WebRTC 静态站回退
+  // 联机：WebSocket(Node) / MQTT / PeerJS；静态站默认走 MQTT，失败回退 PeerJS
   networkEnabled: !(window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.mode === 'offline'),
   networkMode: (window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.mode) || 'wss',
   networkWsUrl: (window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.wsUrl) || '',
   networkWsPath: (window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.wsPath) || '/ws',
   networkPeerOptions: (window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.peerOptions) || {},
+  networkMqttOptions: (window.__LAOWU_NETWORK_CONFIG__ && window.__LAOWU_NETWORK_CONFIG__.mqtt) || {},
   networkWsTimeoutMs: 8000,
   networkStateIntervalMs: 100,
   networkHeartbeatIntervalMs: 5000,

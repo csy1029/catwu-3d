@@ -34,6 +34,10 @@ function networkSetStatus(text) {
 function networkEndpointText() {
   if (!CONFIG.networkEnabled || CONFIG.networkMode === 'offline') return '联机已关闭，当前只使用单机模式。';
   const ws = networkWsUrl();
+  if (CONFIG.networkMode === 'mqtt') {
+    const opts = networkMqttOptions();
+    return '传输：公共 MQTT over WSS 中继（' + opts.brokerUrl + '）；失败自动回退 PeerJS / 单机。';
+  }
   if (CONFIG.networkMode === 'webrtc') return '传输：PeerJS / WebRTC（可配置公共信令与 STUN/TURN）。';
   return '传输：WebSocket / WSS；服务器：' + (ws || '未配置（将探测同源 /health，失败后回退 WebRTC）。');
 }
@@ -84,9 +88,9 @@ function networkCopyRoomCode() {
 }
 
 function networkCopyEndpoint() {
-  const value = CONFIG.networkMode === 'webrtc'
-    ? 'PeerJS / WebRTC'
-    : (networkWsUrl() || '未配置');
+  let value = networkWsUrl() || '未配置';
+  if (CONFIG.networkMode === 'mqtt') value = networkMqttOptions().brokerUrl;
+  else if (CONFIG.networkMode === 'webrtc') value = 'PeerJS / WebRTC';
   return networkCopyText(value, '服务器地址');
 }
 
@@ -159,8 +163,18 @@ function networkShouldTryWebSocket() {
   try { query = new URLSearchParams(location.search); } catch (error) { /* ignore */ }
   const forcePeer = query && (query.get('net') === 'peer' || query.get('peer') === '1');
   if (forcePeer) return false;
+  if (query && query.get('net') === 'mqtt') return false;
   if (CONFIG.networkWsUrl || window.__LAOWU_WS_URL || (query && query.get('ws'))) return true;
   return location.protocol === 'http:' || location.protocol === 'https:';
+}
+
+function networkShouldTryMqtt() {
+  if (!CONFIG.networkEnabled) return false;
+  let query = null;
+  try { query = new URLSearchParams(location.search); } catch (error) { /* ignore */ }
+  if (query && (query.get('net') === 'peer' || query.get('peer') === '1')) return false;
+  if (query && query.get('net') === 'mqtt') return true;
+  return CONFIG.networkMode === 'mqtt';
 }
 
 async function networkHasWsServer() {
@@ -195,6 +209,7 @@ async function networkHasWsServer() {
 function networkTransportLabel() {
   if (network.kind === 'websocket') return /^wss:/i.test(network.ws && network.ws.url ? network.ws.url : '') ? 'WSS' : 'WS';
   if (network.kind === 'peerjs') return network.role === 'host' ? 'PeerJS·主机' : 'PeerJS';
+  if (network.kind === 'mqtt') return network.role === 'host' ? 'MQTT·房主' : 'MQTT';
   return '—';
 }
 
@@ -259,4 +274,3 @@ function networkSelfState() {
     name: network.selfName,
   };
 }
-

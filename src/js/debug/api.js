@@ -212,6 +212,11 @@ window.__laowu = {
   },
   leaveRoom: () => networkLeaveRoom(true),
   simulateNetworkDrop: () => {
+    if (network.mqttClient) {
+      network.manualClose = false;
+      try { network.mqttClient.end(true); } catch (error) { /* ignore */ }
+      return true;
+    }
     if (!network.ws) return false;
     network.manualClose = false;
     network.ws.close();
@@ -225,6 +230,9 @@ window.__laowu = {
     remoteCount: network.remote.size, status: network.status,
     stateSentCount: network.stateSentCount || 0,
     stateSkippedCount: network.stateSkippedCount || 0,
+    mqttConnected: !!(network.mqttClient && network.mqttClient.connected),
+    mqttChannel: network.mqttChannel || '',
+    mqttBroker: network.kind === 'mqtt' ? networkMqttOptions().brokerUrl : '',
   }),
   hasNetworkServer: () => networkHasWsServer(),
   getNetworkConfig: () => ({
@@ -236,6 +244,7 @@ window.__laowu = {
     heartbeatTimeoutMs: CONFIG.networkHeartbeatTimeoutMs,
     maxPlayers: CONFIG.networkMaxPlayers,
     peerOptions: CONFIG.networkPeerOptions,
+    mqtt: CONFIG.networkMqttOptions,
   }),
   getRoofDefs: () => ROOF_DEFS.map((roof) => ({
     id: roof.id, houseId: roof.houseId, name: roof.name, areaId: roof.areaId, side: roof.side,

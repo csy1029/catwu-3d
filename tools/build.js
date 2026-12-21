@@ -1,10 +1,10 @@
 /*
- * Build the production front-end bundle for Render.
+ * Build the production front-end bundle (used by GitHub Pages and optional Node hosting).
  *
  * The source tree keeps its front-end modules as separate files for
  * development. This build inlines the app CSS and JS into one HTML document and
- * leaves three.js/PeerJS as separate vendor files, which reduces the number of
- * requests on first load.
+ * leaves three.js/PeerJS/MQTT.js as separate vendor files, which reduces the
+ * number of requests on first load.
  *
  * PUBLIC_WS_URL (optional, build-time) is written into the page as
  * window.__LAOWU_WS_URL. When it is empty, the client derives

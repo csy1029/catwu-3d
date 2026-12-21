@@ -120,6 +120,8 @@ function networkConnectPeerClient(room, name) {
 function networkSendLeave() {
   if (network.kind === 'websocket' && network.ws && network.ws.readyState === 1) {
     try { network.ws.send(JSON.stringify({ t: 'leave' })); } catch (error) { /* ignore */ }
+  } else if (network.kind === 'mqtt') {
+    networkMqttSendLeave();
   } else if (network.role === 'client' && network.parentConn && network.parentConn.open) {
     try { network.parentConn.send({ t: 'leave' }); } catch (error) { /* ignore */ }
   } else if (network.role === 'host') {
@@ -147,6 +149,22 @@ function networkCloseTransports() {
     try { network.ws.close(); } catch (error) { /* ignore */ }
     network.ws = null;
   }
+  const mqttClient = network.mqttClient;
+  network.mqttClient = null;
+  const mqttGraceful = !!network.mqttLeavePending;
+  network.mqttLeavePending = false;
+  if (mqttClient) {
+    const endMqtt = () => {
+      try { mqttClient.end(true); } catch (error) { /* ignore */ }
+    };
+    // 先让 leave / host-left 通过连接队列发出；随后结束连接并由 broker 的
+    // Last Will 兜底清理残留的房主/成员状态。
+    if (mqttGraceful) window.setTimeout(endMqtt, 180);
+    else endMqtt();
+  }
+  network.mqttTopics = null;
+  network.mqttChannel = '';
+  networkMqttResetQueue();
 }
 
 function networkResetSession() {
@@ -290,7 +308,7 @@ function networkOpenScreen() {
     network.uiOpen = true;
     if (els.startScreen) els.startScreen.hidden = true;
     if (els.multiplayerScreen) els.multiplayerScreen.hidden = false;
-    networkSetStatus('优先使用 WebSocket；静态站会自动切换到 PeerJS。');
+    networkSetStatus('静态站会尝试公共 MQTT 中继，失败后回退 PeerJS，再失败仍可单机。');
     networkUpdateEndpointText();
     networkSetBusy(false);
   }
@@ -322,7 +340,12 @@ async function networkCreateRoom() {
     return false;
   }
   if (els.multiplayerRoom) els.multiplayerRoom.value = room;
-  networkSetStatus('正在尝试 WebSocket 服务器…');
+  const wantMqtt = networkShouldTryMqtt();
+  networkSetStatus(wantMqtt
+    ? '正在连接公共 MQTT 中继…'
+    : (CONFIG.networkMode === 'webrtc' || CONFIG.networkMode === 'mqtt'
+      ? '正在使用 PeerJS/WebRTC…'
+      : '正在尝试 WebSocket 服务器…'));
   let wsError = null;
   if (await networkHasWsServer()) {
     try {
@@ -341,15 +364,36 @@ async function networkCreateRoom() {
       networkSetStatus('创建失败：' + (wsError.message || wsError.code || '服务器拒绝') + '。');
       return false;
     }
-    networkSetStatus('WebSocket 不可用，正在使用 PeerJS/WebRTC…');
-    try {
-      await networkConnectPeerHost(room, network.selfName);
-    } catch (error) {
-      network.connecting = false;
-      networkSetBusy(false);
-      networkSetStatus('联机失败：' + (error && error.message ? error.message : '无法连接') + '。单机仍可使用。');
-      networkResetSession();
-      return false;
+    let mqttError = null;
+    if (wantMqtt) {
+      try {
+        await networkConnectMqttHost(room, network.selfName);
+      } catch (error) {
+        mqttError = error;
+        networkCloseTransports();
+        network.active = false;
+        network.connecting = true;
+      }
+      if (mqttError && networkMqttFatalError(mqttError)) {
+        network.connecting = false;
+        networkSetBusy(false);
+        networkSetStatus('创建失败：' + (mqttError.message || mqttError.code || '房间已存在') + '。');
+        return false;
+      }
+    }
+    if (!network.active) {
+      networkSetStatus(mqttError
+        ? 'MQTT 中继不可用，正在回退 PeerJS/WebRTC…'
+        : '正在使用 PeerJS/WebRTC…');
+      try {
+        await networkConnectPeerHost(room, network.selfName);
+      } catch (error) {
+        network.connecting = false;
+        networkSetBusy(false);
+        networkSetStatus('联机失败：' + (error && error.message ? error.message : '无法连接') + '。单机仍可使用。');
+        networkResetSession();
+        return false;
+      }
     }
   }
   network.connecting = false;
@@ -359,7 +403,7 @@ async function networkCreateRoom() {
   if (els.multiplayerRoom) els.multiplayerRoom.value = room;
   startGame();
   networkUpdateHud();
-  showToast('已创建' + (network.kind === 'websocket' ? ' WebSocket ' : ' PeerJS ') + '房间：' + room, 1.8);
+  showToast('已创建房间：' + room + '（' + networkTransportLabel() + '）', 1.8);
   return true;
 }
 
@@ -378,7 +422,12 @@ async function networkJoinRoom() {
   networkSetBusy(true);
   network.selfId = networkMakeId();
   network.selfName = networkGetName();
-  networkSetStatus('正在尝试 WebSocket 服务器…');
+  const wantMqtt = networkShouldTryMqtt();
+  networkSetStatus(wantMqtt
+    ? '正在连接公共 MQTT 中继…'
+    : (CONFIG.networkMode === 'webrtc' || CONFIG.networkMode === 'mqtt'
+      ? '正在使用 PeerJS/WebRTC…'
+      : '正在尝试 WebSocket 服务器…'));
   let wsError = null;
   const wsAvailable = await networkHasWsServer();
   if (wsAvailable) {
@@ -398,15 +447,36 @@ async function networkJoinRoom() {
       networkSetStatus('加入失败：' + (wsError.message || wsError.code || '服务器拒绝') + '。');
       return false;
     }
-    networkSetStatus('WebSocket 不可用，正在使用 PeerJS/WebRTC…');
-    try {
-      await networkConnectPeerClient(room, network.selfName);
-    } catch (error) {
-      network.connecting = false;
-      networkSetBusy(false);
-      networkSetStatus('加入失败：' + (error && error.message ? error.message : '房间不存在或无法连接') + '。');
-      networkResetSession();
-      return false;
+    let mqttError = null;
+    if (wantMqtt) {
+      try {
+        await networkConnectMqttClient(room, network.selfName);
+      } catch (error) {
+        mqttError = error;
+        networkCloseTransports();
+        network.active = false;
+        network.connecting = true;
+      }
+      if (mqttError && networkMqttFatalError(mqttError)) {
+        network.connecting = false;
+        networkSetBusy(false);
+        networkSetStatus('加入失败：' + (mqttError.message || mqttError.code || '房间拒绝加入') + '。');
+        return false;
+      }
+    }
+    if (!network.active) {
+      networkSetStatus(mqttError
+        ? 'MQTT 中继不可用，正在回退 PeerJS/WebRTC…'
+        : '正在使用 PeerJS/WebRTC…');
+      try {
+        await networkConnectPeerClient(room, network.selfName);
+      } catch (error) {
+        network.connecting = false;
+        networkSetBusy(false);
+        networkSetStatus('加入失败：' + (error && error.message ? error.message : '房间不存在或无法连接') + '。');
+        networkResetSession();
+        return false;
+      }
     }
   }
   network.connecting = false;

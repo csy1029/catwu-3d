@@ -1,170 +1,167 @@
-# 公网部署与联机说明（Render）
+# 公网部署与联机说明（GitHub Pages + 公共 MQTT / PeerJS）
 
-## 1. 部署形态
+## 1. 当前公网部署
 
-采用 **Render 单个 Web Service（Free 计划）**：
+当前公网入口：**<https://csy1029.github.io/catwu-3d/>**
 
-- 前端静态页和 WebSocket 联机由同一个 Node.js 服务提供，同源访问；
-- 计划地址：<https://laowu-3d.onrender.com/>，WebSocket：`wss://laowu-3d.onrender.com/ws`；
-- 健康检查：`/health`；页面入口：`/`；WebSocket 端点：`/ws`；
-- 构建命令：`npm ci && npm run build`；启动命令：`npm start`（即 `node server/server.js`）；
-- 运行时：Node.js 24（由 `.node-version` 指定），Render 自动注入 `PORT`。
+- 前端由 **GitHub Pages** 托管，构建产物位于仓库的 `gh-pages` 分支根目录；源码在 `main` 分支；
+- 不需要项目作者/玩家的电脑开机，也不需要自己的服务器、Node 进程或隧道；
+- GitHub Pages 页面会自动切换到 `mode: 'mqtt'`，联机传输顺序为：
 
-房间和玩家状态保存在 Node 进程内存中，因此**只能运行一个实例**。Render Free 实例本身就是单实例；不要开启横向扩容，否则同一房间码可能被分配到不同实例。
+```text
+公共 MQTT over WSS 中继 → PeerJS 公共云 → 单机
+```
 
-> `laowu-3d` 是首选的 Render 服务名。如果该子域名已被占用，请在 Render 中换一个名字，并同步修改 `render.yaml` 里的 `name`、`PUBLIC_WS_URL`、`ALLOWED_ORIGINS`。
+- 如果 MQTT 与 PeerJS 均不可用，房间界面会提示失败，但「开始游戏」仍可进入单机模式；游戏进行中联机断开也会自动回到单机继续玩；
+- 不需要绑定信用卡。公共 MQTT broker 与 PeerJS 公共云都是免费公共基础设施，但没有可用性 SLA，属于尽力而为方案。
 
-## 2. 本地启动与验证
+## 2. 模式与回退顺序
+
+`config/network-config.js` 是唯一联机入口配置：
+
+| `mode` | 行为 |
+|---|---|
+| `wss` | 配置了 Node WebSocket 服务时优先 WSS，WSS 不可用则回退 PeerJS |
+| `mqtt` | 优先公共 MQTT over WSS 中继，MQTT 不可用则回退 PeerJS |
+| `webrtc` | 直接使用 PeerJS / 公共 WebRTC |
+| `offline` | 关闭联机，只玩单机 |
+
+GitHub Pages 域名（`*.github.io`）在未显式指定 `mode` 时自动设为 `mqtt`。
+
+本地或调试时可以强制切换传输：
+
+- `?net=peer`：跳过 MQTT/WSS，直接使用 PeerJS；
+- `?net=mqtt`：在任意页面强制尝试公共 MQTT 中继；
+- 联机界面会显示当前传输类型：`MQTT` / `MQTT·房主` / `PeerJS·主机` / `WSS` 等。
+
+## 3. 公共 MQTT 中继
+
+### 3.1 默认配置
+
+默认使用无需账号的公共 EMQX broker：
+
+```js
+mqtt: {
+  brokerUrl: 'wss://broker.emqx.io:8084/mqtt',
+  topicPrefix: 'catwu3d/v1',
+  keepalive: 30,
+  connectTimeoutMs: 8000,
+  connectAttempts: 2,
+  claimWaitMs: 900,
+  joinTimeoutMs: 5000,
+  batchMs: 200,
+  batchMaxBytes: 20000,
+  broadcastHz: 4
+}
+```
+
+所有参数都可以在 `config/network-config.js` 中修改；修改后需要重新构建并发布。房主与访客必须使用同一个 `brokerUrl` 和 `topicPrefix` 才能见面。
+
+### 3.2 房主权威与消息路由
+
+房间采用“房主浏览器即服务端”的星型结构：
+
+1. 房主创建一个随机通道并订阅房间的 `up` 主题；访客订阅自己的 `c/<channel>` 主题、房主控制主题和 `down` 主题；
+2. 访客先向 `up` 发布 `join`，房主校验房间容量和玩家 ID 后，直接向该访客发送 `welcome`；
+3. 房主把玩家状态、PvP、世界状态和玩家进出消息统一发到 `down` 主题；消息可带排除通道，避免把某个访客自己的消息回传给他；
+4. 访客无法直接互连，所有访客消息都经房主校验、处理后再广播；
+5. 房主浏览器负责共享世界：NPC 猫、卡车、大狗、路人、食物、巧克力都由房主生成、模拟并广播；访客只应用房主快照/增量，不自行确定世界；
+6. 房主收到访客的 `hello` 时会重新发送完整世界快照；访客应用快照后再跟随增量更新。
+
+房主游戏模拟仍以 10 Hz 运行；MQTT 模式下世界广播降到 4 Hz（`broadcastHz`），位置由客户端插值。访客状态、房主状态、PvP 与世界更新都在内存中按 `batchMs` 合并后发布；较大的批次会用 `pako` gzip 压缩并通过 QoS 1 发送。这样可以在公共 broker 的单条消息大小和发送速率限制内保持同步。
+
+### 3.3 退出与容错
+
+- 房主正常离开（返回菜单/点击离开房间）时会发布 `host-left`；其他访客收到后结束房间并继续单机；
+- 房主直接关闭页面或网络异常断开时，MQTT broker 通过 Last Will 发布 `host-left`；访客校验房主 ID 后结束房间；
+- 访客断开由访客的 Last Will 或在离开时发布的 `leave` 通知房主，房主清理其远端玩家模型；
+- 房主退出后其他玩家可回到菜单重新创建/加入房间；
+- 访客连接到 broker 失败或握手超时会自动回退 PeerJS；PeerJS 也不可用时保持单机可用；
+- MQTT 连接断开不会自动重连房间，而是直接回到单机，避免在公共中继上产生“半掉线”的共享世界。
+
+### 3.4 公共 broker 注意事项
+
+- 公共 broker 是共享测试基础设施，可能限速、丢包、短暂不可用或调整策略；本项目已通过批量发送、压缩和降低世界广播频率来适配，但不能承诺 24 小时无故障；
+- 房间码不是身份认证，消息会经过公共 broker。请只用于无敏感信息的游戏房间；
+- 如果 EMQX 公共 broker 当前网络不可达，可尝试 PeerJS（`?net=peer`），或把 `brokerUrl` 换成其他公共/自有 MQTT over WSS broker；更换 broker 后两端必须一致；
+- 如果将来要严格保证可用性与固定入口，应改为自有后端（Node WSS 或支持 WebSocket 的云函数/边缘运行时），而不是依赖公共测试 broker。
+
+## 4. 构建与发布 GitHub Pages
+
+源码修改后：
 
 ```powershell
 npm ci
+npm run verify
 npm run build
-$env:PORT = '8787'
-$env:HOST = '127.0.0.1'
-$env:STATIC_DIR = 'dist'
-npm start
 ```
 
-- 本机访问：<http://127.0.0.1:8787/>
-- 健康检查：<http://127.0.0.1:8787/health>
-- 自动验证 HTTP、静态页面、音频资源和 WSS 建房/加入：
+`npm run build` 会生成 `dist/`：
 
-```powershell
-node tools/verify-deploy.js http://127.0.0.1:8787
-```
+- 内联 6 个 CSS 和全部业务 JS；
+- 保留 `vendor/three.min.js`、`vendor/peerjs.min.js`、`vendor/mqtt.min.js`、`vendor/pako.min.js`；
+- 复制 `assets/`。
 
-仅做源码静态校验：
+把 `dist/` 的内容发布到 `gh-pages` 分支根目录，并确保其中包含 `.nojekyll`；GitHub Pages 设置为 **Deploy from a branch → gh-pages → / (root)**。推送后等待 GitHub Pages 构建完成，再刷新页面。
+
+> 当前部署由代理通过 GitHub API 更新 `gh-pages` 分支；`main` 分支只保存源码。不要往 `gh-pages` 分支提交源码文件，也不要手动覆盖其中的构建产物而不同步源码。
+
+## 5. 验证
+
+1. 静态校验与构建：
 
 ```powershell
 npm run verify
+npm run build
 ```
 
-**生产模式必须提供 `PORT`**：`NODE_ENV=production` 且没有 `PORT` 时，服务会报错退出；本地不设置 `NODE_ENV` 时默认端口为 8787。服务监听地址由 `HOST` 控制，默认 `0.0.0.0`。
+2. 浏览器运行态：
+   - 用桌面浏览器打开 <https://csy1029.github.io/catwu-3d/>；
+   - 进入「联机同游」，创建一个房间码；
+   - 用另一个浏览器窗口或手机打开同一地址，输入相同房间码加入；
+   - 确认双方 HUD 人数、玩家移动、共享世界（猫/卡车/路人/食物/巧克力）一致；
+   - 触发一次“吴一把”邀请→应战→结算；
+   - 让房主退出，确认访客收到“房主已离开”提示并回到单机；访客应能继续游玩并回到菜单重新开房；
+   - 打开 DevTools Console 应无未预期错误（调试强制断网时，浏览器打印 broker 连接失败属于预期）。
 
-## 3. 部署到 Render
+3. 回退验证：
+   - `?net=peer` 强制 PeerJS；
+   - 将 `mqtt.brokerUrl` 临时改为不可达地址并构建，确认自动回退 PeerJS；再阻断 PeerJS，确认仍可单机。
 
-### 前提
+4. 跨网验收：
+   - 电脑连 WiFi 创建房间，手机关闭 WiFi 使用 4G/5G 打开同一 GitHub Pages 地址并加入同一房间码；
+   - 电脑关机/关闭浏览器后，手机重新打开页面仍应能打开静态游戏页面；房主退出后房间结束；
+   - 公共 broker 的可用性以实际网络为准；如手机端不能连接某公共 broker，请改用可访问的 WSS broker 或 PeerJS。
 
-1. 一个 Render 账号。官方 Free 计划本身是 $0，但新账号或部分地区在创建 Web Service 时可能被 Render 要求先添加付款方式（API/Blueprint 会返回 `need_payment_info`）用于验证；遇到这种情况需要先在 Render Billing 中添加付款方式，以控制台实际要求为准；
-2. 项目已推送到 Render 支持且你能选择的 Git 仓库（如 GitHub / GitLab / Bitbucket），仓库根目录包含 `render.yaml`。
-
-### 使用 Blueprint 一键创建
-
-1. 把本项目提交并推送到 Git 仓库；
-2. 打开 Render Dashboard → **New** → **Blueprint**；
-3. 选择仓库，Render 会自动读取根目录的 `render.yaml`；
-4. 确认资源预览：一个名为 `laowu-3d` 的 Free Web Service，区域 `singapore`；
-5. 点击 **Deploy Blueprint**，等待构建完成；
-6. 打开 `https://laowu-3d.onrender.com/health`，应返回 `{"ok":true,"ws":true,...}`。
-
-### 手动创建（与 Blueprint 等价）
-
-如果不想用 Blueprint，也可以在 Render Dashboard → **New** → **Web Service** 中手动填写：
-
-| 配置项 | 值 |
-| --- | --- |
-| Runtime | Node |
-| Plan | Free |
-| Region | Singapore |
-| Build Command | `npm ci && npm run build` |
-| Start Command | `npm start` |
-| Health Check Path | `/health` |
-
-并设置第 4 节中的环境变量。`PORT` 不需要手动设置，Render 会自动注入。
-
-## 4. 环境变量与前端连接地址
-
-`render.yaml` 已写入以下变量：
-
-| 变量 | 值 | 说明 |
-| --- | --- | --- |
-| `NODE_ENV` | `production` | 生产模式；缺少 `PORT` 时启动失败，避免误用固定端口 |
-| `HOST` | `0.0.0.0` | 监听所有网卡，Render 才能转发公网流量 |
-| `PORT` | 不设置 | **由 Render 自动注入**（默认 10000）；代码只读取 `process.env.PORT` |
-| `STATIC_DIR` | `dist` | `npm run build` 生成的生产前端目录 |
-| `SERVE_STATIC` | `1` | 同一个服务同时托管前端 |
-| `PUBLIC_WS_URL` | `wss://laowu-3d.onrender.com/ws` | 构建时注入前端；换域名时同步修改 |
-| `ALLOWED_ORIGINS` | `https://laowu-3d.onrender.com` | 允许的页面来源，逗号分隔 |
-| `MAX_PLAYERS` | `4` | 单房间人数上限 |
-| `MAX_ROOMS` | `100` | 最大房间数 |
-
-前端 WebSocket 地址的解析链：
-
-1. 构建时环境变量 `PUBLIC_WS_URL` 被 `tools/build.js` 写入 `window.__LAOWU_WS_URL`；
-2. 如果未设置 `PUBLIC_WS_URL`，`src/js/network/transport.js` 使用当前页面同源的 `wss://<当前域名>/ws`；
-3. `mode: 'wss'` 连接失败时回退 PeerJS/WebRTC；联机不可用时仍可进入单机游戏。
-
-因此：
-
-- **同域单服务（默认）**：`PUBLIC_WS_URL` 可留空，也可以明确写成服务域名；
-- **前端独立静态托管**：把 `PUBLIC_WS_URL` 改成后端地址，并把 `ALLOWED_ORIGINS` 改成前端站点域名；
-- 不要把 `localhost`、`127.0.0.1` 或临时隧道地址写入正式配置。
-
-修改 `PUBLIC_WS_URL` 后需要重新部署（重新执行构建）才会生效。`ALLOWED_ORIGINS` 留空且 Render 注入 `RENDER_EXTERNAL_URL` 时，服务端会自动只接受该服务的公开来源；本地开发才保留 `*` 兜底。
-
-## 5. 验证跨网联机
-
-1. 在电脑连接 WiFi，打开 `https://laowu-3d.onrender.com/`，进入「联机同游」，创建一个房间码；
-2. 在手机**关闭 WiFi、使用 4G/5G**，打开同一地址，输入同一个房间码加入；
-3. 确认两台设备上能互相看到玩家、移动、状态变化；让房主离开确认房主迁移；
-4. 服务器端自动检查：
+5. 仅当使用可选的 Node WebSocket 服务时，才执行：
 
 ```powershell
-npm run verify:deploy -- https://laowu-3d.onrender.com
+npm run verify:deploy -- http://127.0.0.1:8787
 ```
 
-该脚本会检查 `/health`、首页、老吴音频资源和 WSS 创建/加入房间。
+它检查 `/health`、首页、音频和 WSS 建房/加入；GitHub Pages 静态站没有这些服务端端点，不适用该命令。
 
-### 单机回退与音频缺失
+## 6. 可选：Node.js WebSocket 自托管
 
-- 打开页面后阻断 `/ws` 或让它连接失败（也可用 `?ws=wss://invalid.invalid/ws` 或 `?net=peer` 调试），点击「开始游戏」仍可单机游玩；
-- 将 `assets/laowu.mp3` 临时改名或让请求返回 404，游戏不会崩溃，只会降级/跳过老吴音效（`src/js/core/audio.js` 已有错误捕获，部署不改变玩法逻辑）。
+本地完整服务（前端 + `/ws`）：
 
-## 6. 保活：避免 Render Free 休眠
+```powershell
+npm install
+npm start
+```
 
-Render 的 Free Web Service 在 **连续 15 分钟没有任何入站流量**（HTTP 请求或 WebSocket 消息）后会休眠；下一次请求需要约 1 分钟冷启动。因此，仅访问一次链接并不等于 24 小时在线。
+默认地址为 <http://localhost:8787/>，健康检查 `/health`，WebSocket 端点 `/ws`。Node 服务使用进程内存保存房间，只应运行单实例；生产环境需由平台注入 `PORT`，`HOST` 默认 `0.0.0.0`。前端使用 Node 服务时设置 `mode: 'wss'`，构建时可通过 `PUBLIC_WS_URL` 指定 WSS 地址，并通过 `ALLOWED_ORIGINS` 限制来源。
 
-推荐用一个**不依赖本机的外部免费监控**定时访问 `/health`：
+仓库保留了 `render.yaml` 作为 Render 自托管示例，但 Render 目前不是本项目采用的公网方案；Render 的新账号/部分地区可能在创建服务时要求先添加付款方式并返回 `need_payment_info`。如果决定使用 Render，请按 Render 控制台实际要求处理，并参考仓库内 `.env.example`。
 
-### 方案 A：UptimeRobot（推荐）
+## 7. 故障排查
 
-1. 注册 <https://uptimerobot.com/>（免费计划即可，不需要绑卡）；
-2. **Add New Monitor** → Monitor Type 选 **HTTP(S)**；
-3. Friendly Name 填 `laowu-3d`；
-4. URL 填 `https://laowu-3d.onrender.com/health`；
-5. Monitoring Interval 选 **5 minutes**；
-6. 保存并绑定告警邮箱。
-
-每 5 分钟一次请求小于 15 分钟休眠阈值，Free 实例就能保持唤醒。Render 每工作区每月有 **750 实例小时**，一个服务全天运行约 744 小时/月，足够保持一个实例。
-
-### 方案 B：cron-job.org
-
-1. 注册 <https://cron-job.org/>；
-2. 新建 Cronjob，URL 为 `https://laowu-3d.onrender.com/health`；
-3. 执行间隔设为每 5 分钟，请求方法 GET，开启执行结果通知并保存。
-
-### 注意事项
-
-- **不要用本机的计划任务/脚本保活**：电脑关机或休眠时保活也会停止，失去云端部署的意义；
-- 频率不需要高于 5 分钟；超过 15 分钟一次就可能在两次检查之间休眠；
-- 保活只能防止“空闲休眠”，不能避免 Render 的部署、维护、重启或平台故障；Free 实例不提供可用性 SLA；
-- 如果某次监控请求失败导致休眠，下次请求会先冷启动约 1 分钟（Render 可能显示加载页）；
-- 如果将来要求严格不休眠，可把实例升级到付费计划（本项目按免费、无需绑卡方案部署）；免费额度用尽时 Render 也会暂停 Free 服务。
-
-## 7. 可选：前后端拆开部署
-
-如果希望 Node 服务整体不可用时，静态页面仍能打开并单机游玩，可以额外建立一个 Render Static Site：
-
-- Static Site 的构建命令仍为 `npm ci && npm run build`，Publish Directory 为 `dist`；
-- 后端 Web Service 设置 `SERVE_STATIC=0`；
-- 前端构建时设置 `PUBLIC_WS_URL=wss://<后端服务>.onrender.com/ws`；
-- 后端设置 `ALLOWED_ORIGINS=https://<静态站点>.onrender.com`。
-
-当前方案默认采用更简单的同域单服务；如果后续需要这个可用性级别，可以再拆分。
-
-## 8. 平台参考
-
-- Render Free 限制、休眠与 750 小时额度：<https://render.com/docs/free>
-- Render Node.js 版本：<https://render.com/docs/node-version>
-- Render WebSocket：<https://render.com/docs/websocket>
-- Render 默认环境变量：<https://render.com/docs/environment-variables>
+| 现象 | 处理 |
+|---|---|
+| 一直显示“正在连接公共 MQTT 中继…” | 公共 broker 连接慢或被限流。稍后重试、刷新页面，或使用 `?net=peer` |
+| 加入失败：房主未响应 | 确认房间码、房主页面仍然打开，且双方使用同一站点和相同 `brokerUrl` |
+| 加入失败：房间已满/玩家 ID 重复 | 换房间码或刷新后重试 |
+| 进入游戏后世界不同步 | 房主浏览器是唯一权威；检查房主页面是否被关闭/休眠、是否仍在房间内；刷新访客重新加入 |
+| 房主退出后提示房间结束 | 预期行为；访客继续单机，可回菜单重新开房 |
+| GitHub Pages 还是旧版本 | 等待 Pages 部署完成（通常几十秒到几分钟），并用硬刷新/无痕窗口检查缓存 |
+| vendor 文件 404 | 重新构建并确保 `vendor/mqtt.min.js`、`vendor/pako.min.js`、`vendor/peerjs.min.js` 都在发布分支 |
