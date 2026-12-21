@@ -39,6 +39,11 @@
     }
   };
   var external = window.__LAOWU_NETWORK_CONFIG__ || {};
+  // GitHub Pages 只能托管静态文件；自动切换到项目自带的 PeerJS/WebRTC 兜底，
+  // 避免页面反复尝试连接同源 /ws 后才失败。显式传入 mode 时仍以显式配置为准。
+  if (/\.github\.io$/i.test(location.hostname) && !external.mode) {
+    external = Object.assign({}, external, { mode: 'webrtc', wsUrl: '' });
+  }
   var peerOptions = Object.assign({}, defaults.peerOptions, external.peerOptions || {});
   if (external.peerOptions && external.peerOptions.config) {
     peerOptions.config = external.peerOptions.config;

@@ -45,7 +45,7 @@ npm run verify
 
 ### 前提
 
-1. 一个 Render 账号（Free 计划不需要绑卡）；
+1. 一个 Render 账号。官方 Free 计划本身是 $0，但新账号或部分地区在创建 Web Service 时可能被 Render 要求先添加付款方式（API/Blueprint 会返回 `need_payment_info`）用于验证；遇到这种情况需要先在 Render Billing 中添加付款方式，以控制台实际要求为准；
 2. 项目已推送到 Render 支持且你能选择的 Git 仓库（如 GitHub / GitLab / Bitbucket），仓库根目录包含 `render.yaml`。
 
 ### 使用 Blueprint 一键创建
