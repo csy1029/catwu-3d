@@ -11,7 +11,7 @@
 - `index.html` — 游戏唯一主入口，按依赖顺序加载 `src/css/*`、`vendor/*`、`config/network-config.js`、`src/js/*`。
 - `config/network-config.js` — 联机传输模式、公共 MQTT broker 与 PeerJS/WSS 配置（`mode: 'wss' | 'mqtt' | 'webrtc' | 'offline'`）。GitHub Pages 页面会自动使用 `mqtt`。
 - `assets/` — 静态资源（`laowu.mp3` 老吴猫叫、`hiss.mp3` 哈气纯享、`eat.mp3` 嚼嚼嚼、`qrcode.js` 二维码库）。
-- `vendor/` — 第三方库（`three.min.js`、`peerjs.min.js`、`mqtt.min.js`、`pako.min.js` 及各自许可），**勿手动修改**。
+- `vendor/` — 第三方库（`three.min.js`、`peerjs.min.js`、`mqtt.min.js`、`pako.min.js` 及各自许可），**勿手动修改**。其中 `three.min.js` 由页面直接加载，另外三个联机库由 `transport.js` 按需加载。
 - `src/css/` — 6 个模块化样式表：`base`、`hud`、`controls`、`encounter`、`overlays`、`responsive`。
 - `src/js/` — 按领域分为 9 个子目录 + 入口 `main.js`（共 50 个模块）：
   - `config/` — `constants.js`（全局数值 `CONFIG` 与固定音频路径）、`regions.js`（区域/地形/房屋/季节/猫性格）、`skills.js`（技能与克制）。

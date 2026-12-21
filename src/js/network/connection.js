@@ -366,7 +366,10 @@ async function networkCreateRoom() {
     }
     let mqttError = null;
     if (wantMqtt) {
+      networkSetStatus('正在加载公共 MQTT 组件…');
       try {
+        await networkEnsureMqtt();
+        networkSetStatus('正在连接公共 MQTT 中继…');
         await networkConnectMqttHost(room, network.selfName);
       } catch (error) {
         mqttError = error;
@@ -386,6 +389,7 @@ async function networkCreateRoom() {
         ? 'MQTT 中继不可用，正在回退 PeerJS/WebRTC…'
         : '正在使用 PeerJS/WebRTC…');
       try {
+        await networkEnsurePeerJs();
         await networkConnectPeerHost(room, network.selfName);
       } catch (error) {
         network.connecting = false;
@@ -449,7 +453,10 @@ async function networkJoinRoom() {
     }
     let mqttError = null;
     if (wantMqtt) {
+      networkSetStatus('正在加载公共 MQTT 组件…');
       try {
+        await networkEnsureMqtt();
+        networkSetStatus('正在连接公共 MQTT 中继…');
         await networkConnectMqttClient(room, network.selfName);
       } catch (error) {
         mqttError = error;
@@ -469,6 +476,7 @@ async function networkJoinRoom() {
         ? 'MQTT 中继不可用，正在回退 PeerJS/WebRTC…'
         : '正在使用 PeerJS/WebRTC…');
       try {
+        await networkEnsurePeerJs();
         await networkConnectPeerClient(room, network.selfName);
       } catch (error) {
         network.connecting = false;

@@ -3,6 +3,48 @@
 // 同一应用层协议：create/join → welcome/peer-join/peer-leave → state
 // ============================================================
 const NETWORK_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const networkVendorLoads = {};
+
+function networkLoadVendorScript(file) {
+  const src = 'vendor/' + file;
+  if (networkVendorLoads[src]) return networkVendorLoads[src];
+  networkVendorLoads[src] = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      delete networkVendorLoads[src];
+      reject(Object.assign(new Error('联机库加载失败：' + file), { code: 'vendor-load-failed' }));
+    };
+    document.head.appendChild(script);
+  });
+  return networkVendorLoads[src];
+}
+
+async function networkEnsurePeerJs() {
+  if (typeof window.Peer === 'function') return true;
+  await networkLoadVendorScript('peerjs.min.js');
+  if (typeof window.Peer !== 'function') {
+    throw Object.assign(new Error('PeerJS 未加载'), { code: 'peerjs-missing' });
+  }
+  return true;
+}
+
+async function networkEnsureMqtt() {
+  const mqttLoad = networkMqttAvailable()
+    ? Promise.resolve()
+    : networkLoadVendorScript('mqtt.min.js');
+  const pakoLoad = window.pako
+    ? Promise.resolve()
+    : networkLoadVendorScript('pako.min.js').catch(() => { /* pako 压缩可选 */ });
+  await mqttLoad;
+  if (!networkMqttAvailable()) {
+    throw Object.assign(new Error('MQTT.js 未加载'), { code: 'mqtt-missing' });
+  }
+  await pakoLoad;
+  return true;
+}
 
 function networkMakeId() {
   return 'p' + Math.random().toString(36).slice(2, 9);

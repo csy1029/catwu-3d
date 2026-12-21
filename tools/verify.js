@@ -60,6 +60,16 @@ function main() {
   }
   console.log(`Asset check: ${hrefs.length} CSS links, ${srcs.length} script tags, ${errors} errors`);
 
+  // 1b. Lazy-loaded multiplayer vendor files (injected at runtime by transport.js)
+  const lazyVendor = ['vendor/peerjs.min.js', 'vendor/mqtt.min.js', 'vendor/pako.min.js'];
+  for (const f of lazyVendor) {
+    if (!fs.existsSync(path.join(ROOT, f))) {
+      console.error(`[ERROR] Missing lazy vendor asset: ${f}`);
+      errors++;
+    }
+  }
+  console.log(`Lazy vendor check: ${lazyVendor.length} files`);
+
   // 2. Orphan check in src/js/
   const gameScripts = srcs.filter((s) => s.startsWith('src/js/'));
   const gameSet = new Set(gameScripts);

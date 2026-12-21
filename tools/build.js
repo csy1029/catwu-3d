@@ -3,8 +3,8 @@
  *
  * The source tree keeps its front-end modules as separate files for
  * development. This build inlines the app CSS and JS into one HTML document and
- * leaves three.js/PeerJS/MQTT.js as separate vendor files, which reduces the
- * number of requests on first load.
+ * leaves three.js as a direct vendor script and copies PeerJS/MQTT.js/pako
+ * for on-demand multiplayer loading. This keeps single-player first load small.
  *
  * PUBLIC_WS_URL (optional, build-time) is written into the page as
  * window.__LAOWU_WS_URL. When it is empty, the client derives
@@ -85,5 +85,6 @@ const cssKB = (Buffer.byteLength(css) / 1024).toFixed(1);
 const jsKB = (Buffer.byteLength(js) / 1024).toFixed(1);
 console.log(`dist/index.html: ${htmlKB} KB (inline CSS ${cssKB} KB, inline app JS ${jsKB} KB)`);
 console.log(`inline stylesheets: ${cssHrefs.length}, inline app scripts: ${localScripts.length}`);
-console.log(`external vendor scripts kept: ${vendorScripts.join(', ')}`);
+console.log(`direct vendor scripts kept: ${vendorScripts.join(', ')}`);
+console.log('lazy vendor files copied: vendor/peerjs.min.js, vendor/mqtt.min.js, vendor/pako.min.js');
 console.log('WebSocket URL: ' + (publicWsUrl || 'same-origin (derived at runtime)'));

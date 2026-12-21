@@ -100,7 +100,8 @@ npm run build
 
 - 内联 6 个 CSS 和全部业务 JS；
 - 保留 `vendor/three.min.js`、`vendor/peerjs.min.js`、`vendor/mqtt.min.js`、`vendor/pako.min.js`；
-- 复制 `assets/`。
+- 复制 `assets/`；
+- `index.html` 只直接加载 Three.js；PeerJS、MQTT.js 与 pako 由 `src/js/network/transport.js` 在进入联机时按需加载，因此单机首屏不下载联机库。
 
 把 `dist/` 的内容发布到 `gh-pages` 分支根目录，并确保其中包含 `.nojekyll`；GitHub Pages 设置为 **Deploy from a branch → gh-pages → / (root)**。推送后等待 GitHub Pages 构建完成，再刷新页面。
 
